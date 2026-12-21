@@ -86,7 +86,8 @@ button.flash{transform:scale(.92);background:var(--acc);color:#001018}
 #menu h3{margin:4px 0 0;font-size:15px;color:#aab4cc;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 button.sel{border-color:var(--acc);color:var(--acc)}
-#url,#wurl,#castCode{flex:1;min-width:0;font:16px inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:0 14px;min-height:54px}
+#url,#wurl,#castCode,.wsearch{flex:1;min-width:0;font:16px inherit;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:0 14px;min-height:54px}
+.wsearch.hover{background:rgba(94,224,255,.22);border-color:var(--acc)}
 .tbar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(56px,calc(env(safe-area-inset-top) + 46px));display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--glass);border-radius:22px;padding:10px;max-width:520px;margin:auto}
 .sw{width:54px;padding:0;border:3px solid rgba(255,255,255,.25)}
 .sw.sel{border-color:#fff}
@@ -134,7 +135,7 @@ button.sel{border-color:var(--acc);color:var(--acc)}
     <h3>PS5 cast</h3>
     <div class="row"><input id="castCode" placeholder="4-digit code from Mac" inputmode="numeric" maxlength="4" autocomplete="off"><button data-act="castGo">Connect</button></div>
     <h3>Browser</h3>
-    <div class="row"><input id="wurl" placeholder="Website or search" inputmode="url" autocomplete="off" autocapitalize="off"><button data-act="wOpenUrl">Open</button></div>
+    <div class="row"><input id="wurl" placeholder="Website or Google search" inputmode="url" autocomplete="off" autocapitalize="off"><button data-act="wOpenUrl">Search</button><button data-act="wChrome">Chrome</button></div>
     <h3>Screens</h3>
     <div class="row"><button data-act="recenter">Bring all here</button><button data-act="wx" id="bWx">Hide weather</button><button data-act="clearObj">Remove 3D objects</button><button data-act="skel">Hide hands</button><button data-act="swapLR">Swap left/right</button><button data-act="resetLayout">Reset layout</button><button data-act="beep">Sound test</button></div>
     <h3>Drawings</h3>
@@ -233,13 +234,14 @@ const info = makePanel(`
   <p><b>Point</b> your index finger at a button and hold still to click</p>
   <p><b>Pinch</b> thumb + index also clicks</p>
   <p><b>Pinch + hold</b> on a screen to move it, on a 3D object to spin it</p>
-  <p><b>Both hands pinching</b>, pull apart to resize</p>
+  <p><b>Thumbs up / down</b> over a screen to make it bigger or smaller (or pinch both hands)</p>
   <p><b>Open palm, hold still</b> for the menu</p>`, 400, 'info');
 const web = makePanel(`
   <div class="wbar"><button data-act="wBack">Back</button><button data-act="wReload">Reload</button>
-    <a class="btn wOpen" target="_blank" rel="noopener">Open in Safari</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
-  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? That site blocks being opened inside other apps. Tap "Open in Safari".</div></div>
-  <div class="wlinks">${[['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
+    <a class="btn wOpen" target="_blank" rel="noopener">Open in Chrome</a><button data-act="flat" data-p="web">👆 Touch</button><button data-act="wClose">Close</button></div>
+  <div class="wbar"><input class="wsearch" data-act="wFocus" placeholder="Search Google or type URL…" inputmode="search" autocomplete="off" autocapitalize="off"><button data-act="wSearch" class="kgo">Search</button><button data-act="wSearchChrome">Google ↗</button></div>
+  <div class="wbox"><iframe class="wf" referrerpolicy="no-referrer"></iframe><div class="wtip">Blank page? That site blocks being opened inside other apps. Tap "Open in Chrome".</div></div>
+  <div class="wlinks">${[['Google','https://www.google.com/webhp?igu=1'],['Wikipedia','https://en.m.wikipedia.org/wiki/Virtual_reality'],['Maps','https://maps.google.com/maps?q=Coimbatore&output=embed'],['OpenStreetMap','https://www.openstreetmap.org/export/embed.html?bbox=76.90,10.98,77.02,11.06&layer=mapnik'],['Hacker News','https://news.ycombinator.com/'],['Example','https://example.com/']]
     .map(([n, u]) => `<button data-act="wGo" data-u="${u}">${n}</button>`).join('')}</div>`, 720, 'webp', 1300);
 web.element.hidden = true;
 const KROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -339,13 +341,21 @@ function stockOverview(){
   q(stocks, '.stf').src = 'https://s.tradingview.com/embed-widget/market-overview/?locale=en#' + encodeURIComponent(JSON.stringify(cfg));
 }
 let kText = '';
-const kShow = () => { q(kb, '.ktext').textContent = kText; };
+const kShow = () => { q(kb, '.ktext').textContent = kText; const ws = q(web, '.wsearch'); if (ws) ws.value = kText; };
 function front(o, yOff = 0, yaw = 0){ o.element.hidden = false; toggleMenu(false); const d = fwd().applyAxisAngle(UP, yaw); d.y += yOff; place(o, d.normalize(), o.userData.dist); }
 const webHist = [];
 function openWeb(u, push = true){
-  if (!/^https?:\/\//i.test(u)) u = /\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u) ? 'https://' + u : 'https://en.m.wikipedia.org/w/index.php?search=' + encodeURIComponent(u);
+  let extUrl = u;
+  if (!/^https?:\/\//i.test(u)){
+    if (/\.[a-z]{2,}(\/|$)/i.test(u) && !/\s/.test(u)){
+      u = 'https://' + u; extUrl = u;
+    } else {
+      extUrl = 'https://www.google.com/search?q=' + encodeURIComponent(u);
+      u = 'https://www.google.com/search?igu=1&q=' + encodeURIComponent(u);
+    }
+  }
   if (push) webHist.push(u);
-  q(web, '.wf').src = u; q(web, '.wOpen').href = u; toast('Loading… if it stays blank, tap Open in Safari');
+  q(web, '.wf').src = u; q(web, '.wOpen').href = extUrl; toast('Loading… if it stays blank, tap Open in Chrome');
   if (web.element.hidden) front(web);
 }
 const clock = makePanel(`<div class="clk"><b class="t">--:--</b><span class="d"></span></div>`, 330, 'clockp');
@@ -639,10 +649,14 @@ const acts = {
   room: () => setWorld('room'), space: () => setWorld('space'),
   wGo: e => { openWeb(e.dataset.u); },
   wOpenUrl: () => { const v = $('#wurl').value.trim(); if (!v) return toast('Type a website or a search'); openWeb(v); toggleMenu(false); },
+  wChrome: () => { const v = $('#wurl').value.trim(); const u = !v ? 'https://www.google.com' : (/^https?:\/\//i.test(v) ? v : (/\.[a-z]{2,}(\/|$)/i.test(v) && !/\s/.test(v) ? 'https://' + v : 'https://www.google.com/search?q=' + encodeURIComponent(v))); window.open(u, '_blank', 'noopener'); toggleMenu(false); },
+  wFocus: (e, byHand) => { const ws = q(web, '.wsearch'); if (!ws) return; kText = ws.value; kShow(); if (byHand){ front(kb, -.14); toast('Type with your hand, then pinch Search / Go'); } else { ws.focus(); } },
+  wSearch: () => { const v = q(web, '.wsearch').value.trim(); if (!v) return toast('Type a search or website first'); openWeb(v); kb.element.hidden = true; },
+  wSearchChrome: () => { const v = q(web, '.wsearch').value.trim(); const u = !v ? 'https://www.google.com' : 'https://www.google.com/search?q=' + encodeURIComponent(v); window.open(u, '_blank', 'noopener'); },
   wBack: () => { if (webHist.length > 1){ webHist.pop(); openWeb(webHist[webHist.length - 1], false); } else toast('Nothing to go back to'); },
   wReload: () => { const f = q(web, '.wf'); if (f.src) f.src = f.src; },
   wClose: () => { web.element.hidden = true; },
-  ytHere: () => front(vid), webHere: () => { if (!webHist.length) openWeb('https://en.m.wikipedia.org/wiki/Main_Page'); front(web); },
+  ytHere: () => front(vid), webHere: () => { if (!webHist.length) openWeb('https://www.google.com/webhp?igu=1'); front(web); },
   spotify: () => { spInit(); front(sp); toast('First time: press 👆 Touch, then tap Spotify\'s play button with your finger'); },
   spToggle: () => spCtl ? spCtl.togglePlay() : toast('Spotify is still loading'),
   spBack: () => spCtl && spCtl.seek(Math.max(0, spPos - 15)), spFwd: () => spCtl && spCtl.seek(spPos + 15),
@@ -690,13 +704,14 @@ const acts = {
   undo: () => strokes.pop(), clearDraw: () => { strokes.length = 0; toast('Drawings cleared'); },
   exitMode: () => setMode('ui')
 };
-function run(b){
+function run(b, byHand = false){
   b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 180);
   const inRing = !!b.closest('#ring');
-  const f = acts[b.dataset.act]; f && f(b);
+  const f = acts[b.dataset.act]; f && f(b, byHand);
   if (inRing) hideRing();
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) run(b); });
+q(web, '.wsearch').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); acts.wSearch(); } });
 
 /* ---------- grabbing screens and objects ---------- */
 function inQuad(x, y, qd){
@@ -765,7 +780,7 @@ async function loadHands(st){
   const {FilesetResolver, HandLandmarker} = await import(base + '/vision_bundle.mjs');
   const files = await FilesetResolver.forVisionTasks(base + '/wasm');
   const opts = d => ({baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task', delegate: d},
-    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5});
+    runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .58, minHandPresenceConfidence: .58, minTrackingConfidence: .62});
   try { hl = await HandLandmarker.createFromOptions(files, opts('GPU')); }
   catch { st('GPU busy, using CPU…'); hl = await HandLandmarker.createFromOptions(files, opts('CPU')); }
 }
@@ -777,14 +792,27 @@ function track(now){
 }
 
 const cur = {x: 0, y: 0, on: false};
-let pinching = false, hoverEl = null, pend = null;
+let pinching = false, hoverEl = null, pend = null, handLostT = 0, lastPinchActT = 0, thumbT = 0, thumbLast = 0;
 let palmT = 0, palmPos = null, palmLock = false, fistT = 0;
 let dwellEl = null, dwellT = 0, dwellDone = null;
-const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .38 : hoverEl && hoverEl.classList.contains('app') ? .4 : .55;
+const dwellNeed = () => hoverEl && hoverEl.classList.contains('key') ? .28 : hoverEl && hoverEl.classList.contains('app') ? .3 : .38;
 function pick(x, y){
   const el = document.elementFromPoint(x, y), b = el ? el.closest('[data-act]') : null;
-  if (b && mode !== 'ui' && !b.closest('#hud')) return null;   // drawing/game: screens ignore your hand
-  return b;
+  if (b){
+    if (mode !== 'ui' && !b.closest('#hud')) return null;   // drawing/game: screens ignore your hand
+    return b;
+  }
+  // magnetic snap: catch nearby buttons within 46px to make tapping much easier
+  let best = null, bestD = 46;
+  for (const cand of document.querySelectorAll('[data-act]')){
+    if (mode !== 'ui' && !cand.closest('#hud')) continue;
+    const r = cand.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4) continue;
+    const cx = Math.max(r.left, Math.min(x, r.right)), cy = Math.max(r.top, Math.min(y, r.bottom));
+    const d = Math.hypot(x - cx, y - cy);
+    if (d < bestD){ bestD = d; best = cand; }
+  }
+  return best;
 }
 function setHover(el){ if (el === hoverEl) return; hoverEl && hoverEl.classList.remove('hover'); hoverEl = el; el && el.classList.add('hover'); }
 let lastPinch = {o: null, t: 0}, playTimer = 0;
@@ -799,7 +827,7 @@ function focusToggle(o){
 function pinchStart(size){
   pinching = true;
   const t = hoverEl || pick(cur.x, cur.y);        // sticky: use what you were aiming at before fingers closed
-  if (t){ run(t); return; }
+  const nowP = performance.now(); if (t){ if (nowP - lastPinchActT > 260){ lastPinchActT = nowP; run(t, true); } return; }
   if (mode === 'draw'){
     const p = panelAt(cur.x, cur.y), loc = p && onPanel(p, cur.x, cur.y);
     stroke = loc ? {c: penColor, panel: p, pts: [loc]} : {c: penColor, pts: [penPoint(cur.x, cur.y, size)]};
@@ -844,11 +872,15 @@ function handle(dt){
   hands.sort((a, b) => (b.side === handCfg.pointer) - (a.side === handCfg.pointer));
   sides = hands.map(h => h.side).sort().join('+');
   if (!hands.length){
-    if (pinching) pinchEnd(); cur.on = false; palmT = 0; palmLock = false; dwellT = 0; setHover(null); sides = '';
+    handLostT += dt;
+    if (handLostT > .16){
+      if (pinching) pinchEnd(); cur.on = false; palmT = 0; palmLock = false; dwellT = 0; thumbT = 0; thumbLast = 0; setHover(null); sides = '';
+      for (const o of panels) o.element.classList.remove('aim');
+    }
     if (ringOn){ ringKeep -= dt; if (ringKeep <= 0) hideRing(); }
-    for (const o of panels) o.element.classList.remove('aim');
     return [];
   }
+  handLostT = 0;
   if (showSkel) hands.forEach(P => drawHand(P, dist(P[0], P[9])));
   const P = hands[0], size = dist(P[0], P[9]) || 1, pd = dist(P[4], P[8]) / size;
   const ext = (t, p) => dist(P[0], P[t]) > dist(P[0], P[p]) * 1.12;
@@ -857,11 +889,14 @@ function handle(dt){
   // cursor: fingertip when pointing, between thumb and index otherwise
   const tx = pointing ? P[8][0] : (P[4][0] + P[8][0]) / 2, ty = pointing ? P[8][1] : (P[4][1] + P[8][1]) / 2;
   if (!cur.on){ cur.x = tx; cur.y = ty; cur.on = true; }
-  const k = pinching ? .4 : .55; cur.x += (tx - cur.x) * k; cur.y += (ty - cur.y) * k;
+  const moveSpd = Math.hypot(tx - cur.x, ty - cur.y);
+  const baseK = pinching ? .28 : .42;
+  const k = Math.min(.78, baseK + Math.min(moveSpd / 160, 1) * .36);
+  cur.x += (tx - cur.x) * k; cur.y += (ty - cur.y) * k;
 
-  // pinch (looser than v1 so it catches easier)
-  if (!pinching && pd < .33) pinchStart(size);
-  else if (pinching && pd > .5) pinchEnd();
+  // pinch (looser so tapping and grabbing catch easier)
+  if (!pinching && pd < .40) pinchStart(size);
+  else if (pinching && pd > .54) pinchEnd();
   if (pend && !drag && (dist([cur.x, cur.y], [pend.x, pend.y]) > 18 || performance.now() - pend.t > 250)) startDrag('panel', pend.o, pend.x, pend.y);
   if (pinching && stroke){
     const np = stroke.panel ? onPanel(stroke.panel, cur.x, cur.y) : penPoint(cur.x, cur.y, size);
@@ -883,12 +918,33 @@ function handle(dt){
   // point-and-hold to click
   if (pointing && !pinching && hoverEl && hoverEl !== dwellDone){
     if (hoverEl === dwellEl) dwellT += dt; else { dwellEl = hoverEl; dwellT = 0; }
-    if (dwellT > dwellNeed()){ run(hoverEl); dwellDone = hoverEl; dwellT = 0; }
+    if (dwellT > dwellNeed()){ run(hoverEl, true); dwellDone = hoverEl; dwellT = 0; }
   } else { dwellT = 0; if (hoverEl !== dwellDone) dwellDone = null; if (!hoverEl) dwellDone = null; }
 
-  // fist (all four fingers curled) closes the app ring and the settings menu
-  const isFist = Q => [[8, 6], [12, 10], [16, 14], [20, 18]].every(([t, p]) => dist(Q[0], Q[t]) < dist(Q[0], Q[p]) * 1.0);
-  if (hands.some(isFist)){ fistT += dt; if (fistT > .25 && (ringOn || !menu.hidden)){ hideRing(); toggleMenu(false); fistT = -1; } } else fistT = 0;
+  // thumbs up / down (thumb extended, other 4 fingers curled) resizes the tab you're aiming at
+  const fourCurled = Q => [[8, 6], [12, 10], [16, 14], [20, 18]].every(([t, p]) => dist(Q[0], Q[t]) < dist(Q[0], Q[p]) * 1.02);
+  const thumbDir = Q => {
+    if (!fourCurled(Q)) return 0;
+    const sz = dist(Q[0], Q[9]) || 1;
+    if (dist(Q[4], Q[5]) < sz * .52) return 0;
+    if (Q[4][1] < Q[2][1] - sz * .24) return 1;   // thumbs up -> bigger
+    if (Q[4][1] > Q[2][1] + sz * .24) return -1;  // thumbs down -> smaller
+    return 0;
+  };
+  const tDir = !pinching && mode === 'ui' ? thumbDir(P) : 0;
+  if (tDir && tDir === thumbLast){
+    thumbT += dt;
+    if (thumbT > .16){
+      const targetP = panelAt(cur.x, cur.y) || panelAt(W / 2, H / 2);
+      if (targetP) resizeP(targetP, tDir > 0 ? Math.pow(.58, dt) : Math.pow(1.72, dt));
+    }
+  } else {
+    thumbLast = tDir;
+    thumbT = 0;
+  }
+  // fist (all four fingers curled, thumb tucked) closes the app ring and the settings menu
+  const isFist = Q => fourCurled(Q) && !thumbDir(Q);
+  if (hands.some(isFist)){ fistT += dt; if (fistT > .32 && (ringOn || !menu.hidden)){ hideRing(); toggleMenu(false); fistT = -1; } } else fistT = 0;
   // open palm (either hand) held still -> app ring around that hand
   const isOpen = Q => { const sz = dist(Q[0], Q[9]) || 1, e2 = (t, p) => dist(Q[0], Q[t]) > dist(Q[0], Q[p]) * 1.12;
     return dist(Q[4], Q[8]) / sz > .6 && [[8, 6], [12, 10], [16, 14], [20, 18]].every(([t, p]) => e2(t, p)); };
